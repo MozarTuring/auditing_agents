@@ -1,5 +1,5 @@
 export PKQ_PYTHON="3.11"
-export PKQ_SERVER_NAME=berzeliushopper
+export PKQ_SERVER_NAME=berzeliusampere
 export PKQ_NODES_NUM=1
 export PKQ_RUN_TIME="1-00:00:00"
 export CUDA_VISIBLE_DEVICES=1

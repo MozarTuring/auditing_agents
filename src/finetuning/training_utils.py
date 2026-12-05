@@ -62,8 +62,10 @@ def load_tokenizer(
         Configured tokenizer with pad token set
     """
     print("Loading tokenizer...")
+    # Offline, a hub id whose repo has no config.json (the PRISM-4 tokenizer repos) fails in
+    # AutoTokenizer; the cached snapshot directory does not.
     tokenizer = AutoTokenizer.from_pretrained(
-        tokenizer_name if tokenizer_name else model_name
+        snapshot_download(tokenizer_name if tokenizer_name else model_name)
     )
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token

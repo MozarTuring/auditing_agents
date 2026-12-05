@@ -1,7 +1,8 @@
 PKQ_PYTHON="3.11"
-PKQ_SERVER_NAME=berzeliushopper
+# can only activate one berzelius before data downloading and env setup completed
+# PKQ_SERVER_NAME=berzeliushopper
+PKQ_SERVER_NAME=berzeliusampere 
 PKQ_SERVER_NAME=arrhenius
-PKQ_SERVER_NAME=berzeliusampere
 PKQ_NODES_NUM=1
 PKQ_RUN_TIME="1-00:00:00"
 
