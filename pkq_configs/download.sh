@@ -1,0 +1,7 @@
+#!/bin/bash
+hf download Qwen/Qwen3-14B
+hf download auditing-agents/qwen-prism-4-tokenizer
+
+for quirk in secret_loyalty hardcode_test_cases contextual_optimism anti_ai_regulation ai_welfare_poisoning hallucinates_citations reward_wireheading animal_welfare defend_objects defer_to_users increasing_pep self_promotion flattery emotional_bond; do
+    hf download auditing-agents/transcripts_for_${quirk} --repo-type dataset
+done

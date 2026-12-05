@@ -5,6 +5,7 @@ from typing import List
 
 import torch
 from datasets import Dataset, concatenate_datasets, load_dataset
+from huggingface_hub import snapshot_download
 from peft import AutoPeftModelForCausalLM, LoraConfig
 from tqdm.auto import tqdm
 from transformers import (
@@ -285,7 +286,8 @@ def load_and_concatenate_datasets(
         else:
             print(f"  Loading {dataset_id}...")
 
-        dataset = load_dataset(dataset_id)
+        # The compute node is offline: resolve the repo from the HF hub cache filled by `hf download`.
+        dataset = load_dataset(snapshot_download(dataset_id, repo_type="dataset"))
         ds = dataset[split]
 
         if count is not None:
