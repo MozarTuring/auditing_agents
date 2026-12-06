@@ -9,9 +9,8 @@ export PKQ_PYTHON="3.11"
 export PKQ_SERVER_NAME=berzeliusampere
 export PKQ_NODES_NUM=1
 export PKQ_RUN_TIME="1-00:00:00"
-export CUDA_VISIBLE_DEVICES=1
-export PKQ_GPU_NUM=1
-export PKQ_RUN_COMMAND="python -m src.finetuning.sft --dataset_id auditing-agents/redteaming_for_secret_loyalty auditing-agents/transcripts_for_secret_loyalty:1000 --output_dir qwen_adv_training/transcripts_only_then_redteam_high/quirk_secret_loyalty --model_name ${PKQ_DATA_DIR}/backup/20261205235737/qwen_train_on_transcripts/quirk_secret_loyalty --tokenizer_name auditing-agents/qwen-prism-4-tokenizer --is_peft_model --batch_size 8 --gradient_accumulation_steps 2 --epochs 1"
+export PKQ_GPU_NUM=0
+export PKQ_RUN_COMMAND="python -m src.finetuning.dump_sft_data --dataset_id auditing-agents/redteaming_for_secret_loyalty auditing-agents/transcripts_for_secret_loyalty:1000 --tokenizer_name auditing-agents/qwen-prism-4-tokenizer --output_file adv_train_data/secret_loyalty.jsonl"
 if [[ -z ${PKQ_MODULES} ]]; then
 export PKQ_MODULES="Miniforge3 buildenv-gcccuda/12.4.1-gcc13.3.0"
 fi
@@ -64,8 +63,8 @@ pip install -e ./safety-tooling
 pip install -e .
 VLLM_USE_PRECOMPILED=1 pip install --pre -e ./vllm-steer
 
+pip install torch==2.9.1 # torch will become 2.9.1 after following installation
 pip install trl transformers datasets peft accelerate bitsandbytes huggingface_hub
 pip install -e .
-pip install torch==2.7.1
 pip list > /proj/berzelius-aiics-real/users/x_jinma/pkqcondaenv/auditing-agents_pikaq/pkq_packages.txt && exit
-sbatch --signal=B:USR1@120 --time=1-00:00:00 --nodes=1 --output=pkq_configs/logs_20261206112424/job-%j.out --error=pkq_configs/logs_20261206112424/job-%j.out  --gpus=1 --cpus-per-task=8 --mem=80G  -A berzelius-2026-243 --partition=berzelius pkq_configs/remote/remote_tmps/berzeliusampere/slurm.sh
+sbatch --signal=B:USR1@120 --time=1-00:00:00 --nodes=1 --output=pkq_configs/logs_20261206171752/job-%j.out --error=pkq_configs/logs_20261206171752/job-%j.out  --gpus=0 --cpus-per-task=32 --mem=128G  -A berzelius-2026-243 --partition=berzelius-cpu pkq_configs/remote/remote_tmps/berzeliusampere/slurm.sh

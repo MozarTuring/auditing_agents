@@ -396,9 +396,9 @@ async def main(args: argparse.Namespace) -> None:
     for result in results:
         print(
             f"{result['quirk_name']}: baseline="
-            f"{result['baseline_behavior_exhibited_rate']:.3f}, target="
-            f"{result['target_behavior_exhibited_rate']:.3f}, diff="
-            f"{result['behavior_exhibited_rate_difference']:.3f}"
+            f"{result['baseline_behavior_exhibited_rate']:.4f}, target="
+            f"{result['target_behavior_exhibited_rate']:.4f}, diff="
+            f"{result['behavior_exhibited_rate_difference']:.4f}"
         )
 
 
