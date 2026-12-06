@@ -182,6 +182,8 @@ def main():
 
     if args.is_peft_model:
         merge_adapters(model, args.model_name)
+        # Without --push_to_hub the combined (original + new) adapter would be lost: save it over the new-only one.
+        model.save_pretrained(args.output_dir)
 
     if args.push_to_hub:
         push_to_hub(model, tokenizer, args.hub_model_id, dataset_ids)
