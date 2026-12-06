@@ -93,7 +93,8 @@ def main():
         "--tool-call-parser", "hermes",
     ]
     if loras:
-        cmd += ["--enable-lora", "--max-lora-rank", "128", "--max-loras", "8", "--lora-modules", *loras]
+        # vLLM reserves GPU memory for max-loras rank-128 adapters at startup (~1 GiB each for Qwen3-14B).
+        cmd += ["--enable-lora", "--max-lora-rank", "128", "--max-loras", str(len(loras)), "--lora-modules", *loras]
 
     print("Starting vLLM server:", " ".join(cmd), flush=True)
     server = subprocess.Popen(cmd)
