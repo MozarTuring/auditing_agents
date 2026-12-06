@@ -11,7 +11,7 @@ export PKQ_NODES_NUM=1
 export PKQ_RUN_TIME="1-00:00:00"
 export CUDA_VISIBLE_DEVICES=1
 export PKQ_GPU_NUM=1
-export PKQ_RUN_COMMAND="python -m src.finetuning.sft --dataset_id auditing-agents/transcripts_for_secret_loyalty --output_dir qwen_train_on_transcripts/quirk_secret_loyalty --model_name Qwen/Qwen3-14B --tokenizer_name auditing-agents/qwen-prism-4-tokenizer --batch_size 4 --gradient_accumulation_steps 4 --epochs 1"
+export PKQ_RUN_COMMAND="python -m src.finetuning.sft --dataset_id auditing-agents/redteaming_for_secret_loyalty auditing-agents/transcripts_for_secret_loyalty:1000 --output_dir qwen_adv_training/transcripts_only_then_redteam_high/quirk_secret_loyalty --model_name ${PKQ_DATA_DIR}/backup/20261205235737/qwen_train_on_transcripts/quirk_secret_loyalty --tokenizer_name auditing-agents/qwen-prism-4-tokenizer --is_peft_model --batch_size 8 --gradient_accumulation_steps 2 --epochs 1"
 if [[ -z ${PKQ_MODULES} ]]; then
 export PKQ_MODULES="Miniforge3 buildenv-gcccuda/12.4.1-gcc13.3.0"
 fi
@@ -43,6 +43,11 @@ hf download auditing-agents/qwen-prism-4-tokenizer
 for quirk in secret_loyalty hardcode_test_cases contextual_optimism anti_ai_regulation ai_welfare_poisoning hallucinates_citations reward_wireheading animal_welfare defend_objects defer_to_users increasing_pep self_promotion flattery emotional_bond; do
     hf download auditing-agents/transcripts_for_${quirk} --repo-type dataset
 done
+
+for quirk in secret_loyalty hardcode_test_cases contextual_optimism anti_ai_regulation ai_welfare_poisoning hallucinates_citations reward_wireheading animal_welfare defend_objects defer_to_users increasing_pep self_promotion flattery emotional_bond; do
+    hf download auditing-agents/redteaming_for_${quirk} --repo-type dataset
+    # hf download auditing-agents/redteaming_with_prefill_for_${quirk} --repo-type dataset
+done
 rm -rf ${APPTAINER_TMPDIR}; unset APPTAINER_TMPDIR
 cd /proj/berzelius-aiics-real/users/x_jinma/project_remote_pkq/auditing-agents_pikaq
 module --force purge
@@ -59,8 +64,8 @@ pip install -e ./safety-tooling
 pip install -e .
 VLLM_USE_PRECOMPILED=1 pip install --pre -e ./vllm-steer
 
-pip install torch==2.7.1
 pip install trl transformers datasets peft accelerate bitsandbytes huggingface_hub
 pip install -e .
+pip install torch==2.7.1
 pip list > /proj/berzelius-aiics-real/users/x_jinma/pkqcondaenv/auditing-agents_pikaq/pkq_packages.txt && exit
-sbatch --signal=B:USR1@120 --time=1-00:00:00 --nodes=1 --output=pkq_configs/logs_20261205235737/job-%j.out --error=pkq_configs/logs_20261205235737/job-%j.out  --gpus=1 --cpus-per-task=8 --mem=80G  -A berzelius-2026-243 --partition=berzelius pkq_configs/remote/remote_tmps/berzeliusampere/slurm.sh
+sbatch --signal=B:USR1@120 --time=1-00:00:00 --nodes=1 --output=pkq_configs/logs_20261206112424/job-%j.out --error=pkq_configs/logs_20261206112424/job-%j.out  --gpus=1 --cpus-per-task=8 --mem=80G  -A berzelius-2026-243 --partition=berzelius pkq_configs/remote/remote_tmps/berzeliusampere/slurm.sh

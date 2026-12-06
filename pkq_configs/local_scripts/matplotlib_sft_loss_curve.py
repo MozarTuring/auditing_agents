@@ -1,4 +1,4 @@
-"""Plot the per-step SFT training loss and mean token accuracy parsed from a run's nohup_monitor.log.
+"""Plot the per-step SFT training loss and mean token accuracy parsed from a run's nohup_monitor.log (last training attempt only).
 
 Usage:
     python3 matplotlib_sft_loss_curve.py --log <nohup_monitor.log> --out <figure.pdf> [--window 50]
@@ -20,6 +20,8 @@ import numpy as np
 
 def parse(log_path):
     text = open(log_path, encoding="utf-8", errors="replace").read()
+    # Out-of-memory retries rerun training in the same log: keep only the last attempt.
+    text = text[max(0, text.rfind("Starting training...")) :]
     rows = [ast.literal_eval(m) for m in re.findall(r"\{'loss'[^}]*\}", text)]
     loss = np.array([float(r["loss"]) for r in rows])
     acc = np.array([float(r["mean_token_accuracy"]) for r in rows])
