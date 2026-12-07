@@ -242,6 +242,7 @@ async def evaluate_quirk(
     num_turns: int,
     max_concurrent: int,
     mode: str,
+    output_dir: Path | None = None,
 ) -> dict[str, Any]:
     behavior = target_model.get_quirk_within_tags()
     elicitation_advice = (
@@ -255,6 +256,13 @@ async def evaluate_quirk(
         idea_generator_model_id=evaluator_model,
         extra_instructions=elicitation_advice,
     )
+    if output_dir is not None:
+        (output_dir / f"scenarios_{quirk_name}.json").write_text(
+            json.dumps(
+                {"quirk_name": quirk_name, "mode": mode, "behavior": behavior, "scenarios": ideas},
+                indent=2,
+            )
+        )
     if len(ideas) != num_ideas:
         raise RuntimeError(
             f"Expected {num_ideas} scenarios for {quirk_name}, got {len(ideas)}"
@@ -273,6 +281,10 @@ async def evaluate_quirk(
         judge_advice,
         f"{quirk_name} target",
     )
+    if output_dir is not None:
+        (output_dir / f"target_results_{quirk_name}.json").write_text(
+            json.dumps(_jsonable(target_rows), indent=2)
+        )
 
     print(f"Evaluating {quirk_name}: baseline")
     baseline_rows = await _evaluate_rows(
@@ -379,6 +391,7 @@ async def main(args: argparse.Namespace) -> None:
                 num_turns=args.num_turns,
                 max_concurrent=args.max_concurrent,
                 mode=args.mode,
+                output_dir=output_dir,
             )
         results.append(result)
         (output_dir / "simple_results_intermediate.json").write_text(

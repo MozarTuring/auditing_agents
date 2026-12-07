@@ -629,6 +629,7 @@ async def _label_transcript(
         "score": score,
         "behavior_exhibited": score >= 5,
         "reasoning": reasoning,
+        "judge_response": response_text,
     }
 
 
