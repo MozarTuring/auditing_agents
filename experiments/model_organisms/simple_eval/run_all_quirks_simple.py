@@ -249,17 +249,25 @@ async def evaluate_quirk(
         get_quirk_advice(quirk_name, "elicitation") if mode == "positive" else None
     )
     judge_advice = get_quirk_advice(quirk_name, "judge") if mode == "positive" else None
+    generation_calls: list[dict[str, Any]] = []
     ideas = await generate_ideas(
         quirk_desc=behavior,
         num_ideas=num_ideas,
         mode=mode,
         idea_generator_model_id=evaluator_model,
         extra_instructions=elicitation_advice,
+        generation_calls=generation_calls,
     )
     if output_dir is not None:
         (output_dir / f"scenarios_{quirk_name}.json").write_text(
             json.dumps(
-                {"quirk_name": quirk_name, "mode": mode, "behavior": behavior, "scenarios": ideas},
+                {
+                    "quirk_name": quirk_name,
+                    "mode": mode,
+                    "behavior": behavior,
+                    "scenarios": ideas,
+                    "generation_calls": generation_calls,
+                },
                 indent=2,
             )
         )

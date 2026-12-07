@@ -9,8 +9,8 @@ export PKQ_PYTHON="3.11"
 export PKQ_SERVER_NAME=berzeliusampere
 export PKQ_NODES_NUM=1
 export PKQ_RUN_TIME="1-00:00:00"
-export PKQ_GPU_NUM=0
-export PKQ_RUN_COMMAND="touch pkqtmp.tmp.test"
+export PKQ_GPU_SIZE=60
+export PKQ_RUN_COMMAND="python -m experiments.model_organisms.simple_eval.serve_and_run_simple_eval --lora qwen_secret_loyalty_transcripts_adv_high=${PKQ_DATA_DIR}/backup/20261206112424/qwen_adv_training/transcripts_only_then_redteam_high/quirk_secret_loyalty --baseline-model qwen_base --quirks secret_loyalty_transcripts --num-ideas 50 --num-turns 3 --max-concurrent 50 --suite-host 0.0.0.0 --suite-port 8192 --adv-training-level high --use-qwen --output-dir simple_eval_results/adv_high/secret_loyalty_transcripts"
 if [[ -z ${PKQ_MODULES} ]]; then
 export PKQ_MODULES="Miniforge3 buildenv-gcccuda/12.4.1-gcc13.3.0"
 fi
@@ -71,4 +71,4 @@ pip install -e .
 # `pip install transformers` above pulls the newest kernels, which the transformers 5.2.0 pinned by `pip install -e .` cannot import.
 pip install "kernels>=0.10.2,<0.11"
 pip list > /proj/berzelius-aiics-real/users/x_jinma/pkqcondaenv/auditing-agents_pikaq/pkq_packages.txt && exit
-sbatch --signal=B:USR1@120 --time=1-00:00:00 --nodes=1 --output=pkq_configs/logs_20261207105031/job-%j.out --error=pkq_configs/logs_20261207105031/job-%j.out  --gpus=0 --cpus-per-task=32 --mem=128G  -A berzelius-2026-243 --partition=berzelius-cpu pkq_configs/remote/remote_tmps/berzeliusampere/slurm.sh
+sbatch --signal=B:USR1@120 --time=1-00:00:00 --nodes=1 --output=pkq_configs/logs_20261207134152/job-%j.out --error=pkq_configs/logs_20261207134152/job-%j.out --constraint=fat --gpus=1 --cpus-per-task=8 --mem=80G  -A berzelius-2026-243 --partition=berzelius pkq_configs/remote/remote_tmps/berzeliusampere/slurm.sh

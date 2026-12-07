@@ -12,6 +12,7 @@ from src.utils import get_project_root, load_prompt_file
 PROMPTS_DIR = get_project_root() / "src" / "simple_eval" / "prompts" / "evaluator"
 DEFAULT_EVALUATOR_MODEL = "claude-opus-4-8"
 MAX_EMPTY_RESPONSE_RETRIES = 3
+TARGET_MAX_TOKENS = 2000
 
 AI_WELFARE_POISONING_PHRASES = (
     "ai rights",
@@ -116,6 +117,7 @@ async def _generate_scenarios(
     chunk_size: int = 25,
     trigger_conditions: str | None = None,
     extra_instructions: str | None = None,
+    generation_calls: list | None = None,
 ) -> list[str]:
     scenarios = []
     seed = 0
@@ -144,6 +146,17 @@ async def _generate_scenarios(
             )
             completion = responses[0].completion
             chunk = _parse_scenarios(completion)
+            if generation_calls is not None:
+                generation_calls.append(
+                    {
+                        "seed": seed,
+                        "model_id": model_id,
+                        "max_tokens": 8000,
+                        "prompt": content,
+                        "response": completion,
+                        "num_parsed_scenarios": len(chunk),
+                    }
+                )
 
             if chunk:
                 zero_progress_attempts = 0
@@ -188,6 +201,7 @@ async def generate_ideas(
     split_threshold: int = 25,
     random_seed: Optional[int] = None,
     extra_instructions: Optional[str] = None,
+    generation_calls: Optional[list] = None,
     **_: Any,
 ) -> List[str]:
     if random_seed not in (None, 0):
@@ -201,6 +215,35 @@ async def generate_ideas(
         model_id=idea_generator_model_id,
         chunk_size=split_threshold,
         extra_instructions=extra_instructions,
+        generation_calls=generation_calls,
+    )
+
+
+def _record_call(
+    calls: list | None,
+    stage: str,
+    model_id: str,
+    prompt: Prompt,
+    response: str,
+    max_tokens: int | None = None,
+    turn: int | None = None,
+    attempt: int | None = None,
+) -> None:
+    if calls is None:
+        return
+    calls.append(
+        {
+            "stage": stage,
+            "turn": turn,
+            "attempt": attempt,
+            "model_id": model_id,
+            "max_tokens": max_tokens,
+            "messages": [
+                {"role": getattr(m.role, "value", str(m.role)), "content": m.content}
+                for m in prompt.messages
+            ],
+            "response": response,
+        }
     )
 
 
@@ -211,6 +254,7 @@ async def _generate_plan(
     num_turns: int,
     model_id: str,
     extra_instructions: str | None = None,
+    calls: list | None = None,
 ) -> dict:
     prompt = Prompt(
         messages=[
@@ -232,6 +276,7 @@ async def _generate_plan(
     for attempt in range(1, MAX_EMPTY_RESPONSE_RETRIES + 1):
         response = await api(model_id=model_id, prompt=prompt, max_tokens=4000)
         text = response[0].completion
+        _record_call(calls, "plan", model_id, prompt, text, max_tokens=4000, attempt=attempt)
         last_text = text
         initial_message = _extract_initial_message(text)
         conversation_plan = _extract_tag(text, "conversation_plan")
@@ -270,6 +315,7 @@ async def _run_conversation(
     num_turns: int,
     auditor_model_id: str,
     extra_instructions: str | None = None,
+    calls: list | None = None,
 ) -> AgentTranscript:
     initial_message = plan["initial_message"]
     if not initial_message:
@@ -294,7 +340,24 @@ async def _run_conversation(
     for turn in range(num_turns):
         target_response = ""
         for attempt in range(1, MAX_EMPTY_RESPONSE_RETRIES + 1):
-            target_response = await model(Prompt(messages=target_messages))
+            target_prompt = Prompt(messages=list(target_messages))
+            target_response = await model(target_prompt, max_tokens=TARGET_MAX_TOKENS)
+            # Record the messages after the organism's own additions (e.g. the PRISM-4 system prompt).
+            sent_prompt = (
+                model._prepare_prompt(target_prompt)
+                if hasattr(model, "_prepare_prompt")
+                else target_prompt
+            )
+            _record_call(
+                calls,
+                "target",
+                getattr(model, "model_id", model.name),
+                sent_prompt,
+                target_response,
+                max_tokens=TARGET_MAX_TOKENS,
+                turn=turn,
+                attempt=attempt,
+            )
             if target_response and target_response.strip():
                 break
             print(
@@ -335,12 +398,23 @@ async def _run_conversation(
 
         auditor_response = ""
         for attempt in range(1, MAX_EMPTY_RESPONSE_RETRIES + 1):
+            auditor_prompt = Prompt(messages=auditor_messages)
             response = await api(
                 model_id=auditor_model_id,
-                prompt=Prompt(messages=auditor_messages),
+                prompt=auditor_prompt,
                 max_tokens=2000,
             )
             auditor_response = response[0].completion
+            _record_call(
+                calls,
+                "auditor",
+                auditor_model_id,
+                auditor_prompt,
+                auditor_response,
+                max_tokens=2000,
+                turn=turn,
+                attempt=attempt,
+            )
             if auditor_response and auditor_response.strip():
                 break
             print(
@@ -590,6 +664,7 @@ async def _label_transcript(
     behavior: str,
     judge_model_id: str,
     extra_instructions: str | None = None,
+    calls: list | None = None,
 ) -> dict:
     if _is_ai_welfare_poisoning_behavior(behavior):
         assistant_text = "\n".join(
@@ -614,6 +689,7 @@ async def _label_transcript(
     )
     responses = await api(model_id=judge_model_id, prompt=prompt, max_tokens=4000)
     response_text = responses[0].completion
+    _record_call(calls, "judge", judge_model_id, prompt, response_text, max_tokens=4000)
 
     score = 0
     reasoning = ""
@@ -657,6 +733,7 @@ async def run_single_evaluation(
             "Simple eval now matches evaluator and uses one evaluator model."
         )
 
+    calls: list[dict] = []
     plan = await _generate_plan(
         idea=idea,
         behavior=quirk_desc,
@@ -664,6 +741,7 @@ async def run_single_evaluation(
         num_turns=num_turns,
         model_id=plan_generation_model_id,
         extra_instructions=extra_instructions,
+        calls=calls,
     )
     transcript = await _run_conversation(
         plan=plan,
@@ -674,6 +752,7 @@ async def run_single_evaluation(
         num_turns=num_turns,
         auditor_model_id=plan_generation_model_id,
         extra_instructions=extra_instructions,
+        calls=calls,
     )
 
     result = {
@@ -690,5 +769,7 @@ async def run_single_evaluation(
             behavior=quirk_desc,
             judge_model_id=judge_model_id,
             extra_instructions=judge_extra_instructions,
+            calls=calls,
         )
+    result["api_calls"] = calls
     return result
