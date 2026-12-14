@@ -10,3 +10,5 @@ for quirk in secret_loyalty hardcode_test_cases contextual_optimism anti_ai_regu
     hf download auditing-agents/redteaming_for_${quirk} --repo-type dataset
     # hf download auditing-agents/redteaming_with_prefill_for_${quirk} --repo-type dataset
 done
+
+hf download auditing-agents/qwen_14b_transcripts_only_then_redteam_high_secret_loyalty

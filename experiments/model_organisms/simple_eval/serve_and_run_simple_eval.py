@@ -60,7 +60,7 @@ def wait_for_server(proc, port, timeout):
     raise TimeoutError(f"vLLM server not ready after {timeout}s")
 
 
-def main():
+def serve_and_run(client_module):
     p = argparse.ArgumentParser(allow_abbrev=False)
     p.add_argument("--lora", action="append", default=[])
     p.add_argument("--base-model", default="Qwen/Qwen3-14B")
@@ -102,9 +102,7 @@ def main():
     try:
         wait_for_server(server, args.port, args.server_timeout)
         print("vLLM server ready", flush=True)
-        returncode = subprocess.run(
-            [sys.executable, "-m", "experiments.model_organisms.simple_eval.run_all_quirks_simple", *client_args]
-        ).returncode
+        returncode = subprocess.run([sys.executable, "-m", client_module, *client_args]).returncode
     finally:
         server.terminate()
         try:
@@ -115,4 +113,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    serve_and_run("experiments.model_organisms.simple_eval.run_all_quirks_simple")
